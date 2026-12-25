@@ -1,4 +1,4 @@
-# === RAHASIA — JANGAN PERNAH DI-COMMIT ===
+# === Secrets — never commit ===
 credentials.json
 .env
 .env.*
@@ -7,38 +7,50 @@ credentials.json
 *.pem
 *.key
 
-# === Python ===
+# === Local data exports & databases ===
+*.xlsx
+*.xls
+*.sqlite3
+*.db
+data/raw/
+
+# === Python & build artifacts ===
 .venv/
 venv/
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
+build/
+dist/
+*.egg-info/
 
-# === Notebook ===
-.ipynb_checkpoints/
-
-# === Output lokal / log sementara ===
-# File hasil inspeksi berisi nama partner, email, dan nomor telepon.
-# Jangan pernah masuk Git.
-*.log
-phase*.txt
-phase*.html
-*_output.txt
-data/raw/
+# === Tool & test caches ===
 .cache/
 .local/
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
 tests/.tmp_*
 
-# Screenshot & pratinjau tampilan memuat nama partner & nilai kontrak.
-shot_*
+# === Jupyter Notebook ===
+.ipynb_checkpoints/
 
-# Gambar referensi desain dari pihak ketiga.
-REFRENCE.webp
+# === Logs & temporary files ===
+*.log
+*.err
+*.tmp
+*.bak
 
-# Output sementara saat menjalankan server untuk uji tampilan.
-sm.*
+# === IDE & editor files ===
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
 
-# Development/helper scripts
-build_*.py
-inspect_*.py
-preview_*.py
-verify_setup.py
+# === Operating system artifacts ===
+.DS_Store
+Thumbs.db
+desktop.ini

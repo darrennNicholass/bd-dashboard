@@ -32,7 +32,6 @@ from tests.fake_sheets import FakeBook, FakeWorksheet
 ROOT = Path(__file__).resolve().parents[1]
 TESTS = Path(__file__).resolve().parent
 REAL_SOURCE = ROOT / ".local" / "snd_tracker.sqlite3"
-# Recovered from the deployed container's legacy rescue panel on October 13.
 LEGACY_SOURCE = ROOT / ".local" / "incident-backups" / "snd-legacy-659134155cd6.sqlite3"
 # Synthetic 44-character ID with the same shape as a real one. The production
 # spreadsheet ID is configuration, not test data, and is never committed.
@@ -512,7 +511,7 @@ class EmptyGridInitializationTests(unittest.TestCase):
         self.assertTrue(receipt["ready_for_production_switch"])
         self.assertEqual(book.config.values[0], snd_cloud_store.HEADER)
         self.assertEqual(production(book, "cut-empty").requirement_counts(), {"demo": 1})
-        self.assertEqual(book.tabs["Sheet1"].values, [["keep me"]])  # Untouched.
+        self.assertEqual(book.tabs["Sheet1"].values, [["keep me"]])
 
     def test_cutover_initializes_a_preexisting_blank_worksheet(self):
         book = RealisticBook(blank_config_tab=True)
@@ -656,7 +655,7 @@ class RecoveredLegacyCloudTests(unittest.TestCase):
         legacy = snapshot_partners(read_sqlite_snapshot(LEGACY_SOURCE))
         local = snapshot_partners(read_sqlite_snapshot(REAL_SOURCE))
         merged, _ = merge_partner_sources([legacy, local])
-        snd_backup._validate_partner_payloads(merged)  # Must not raise.
+        snd_backup._validate_partner_payloads(merged)
         book = FakeBook()
         receipt = migrate(book, merged, migration_id="cut-real-merged")
         self.assertTrue(receipt["ready_for_production_switch"])

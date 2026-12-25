@@ -103,10 +103,6 @@ import pandas as pd
 from . import preparation, sheets
 from .preparation import TERM_MONTH_ORDER, clean_text, has_value, normalize_header
 
-# ---------------------------------------------------------------------------
-# Konstanta cutover
-# ---------------------------------------------------------------------------
-
 #: Hari pertama database baru menjadi sumber kebenaran.
 CUTOVER_DATE = pd.Timestamp("2026-10-01")
 
@@ -133,10 +129,6 @@ MR_COLUMNS: tuple[str, ...] = (
     "source",
     "period",
 )
-
-# ---------------------------------------------------------------------------
-# Pemetaan skema database baru
-# ---------------------------------------------------------------------------
 
 #: Alias header, sudah dinormalisasi (huruf kecil, spasi rapat).
 #: Urutan di dalam tuple = prioritas pencocokan.
@@ -254,12 +246,6 @@ class MRLoadResult:
     def failures(self) -> dict[str, SourceLoad]:
         return {name: load for name, load in self.sources.items() if load.error}
 
-
-# ---------------------------------------------------------------------------
-# Aturan pemilihan sumber
-# ---------------------------------------------------------------------------
-
-
 def monthly_period(value) -> pd.Period | None:
     """Ubah nilai apa pun menjadi pd.Period bulanan, atau None kalau kosong.
 
@@ -311,12 +297,6 @@ def sources_for_selection(selection=None, today: pd.Timestamp | None = None) -> 
         for month in periods.normalize_months(selection)
     }
     return tuple(name for name in (SOURCE_ACTIVE_ESSM, SOURCE_MR_DATABASE) if name in needed)
-
-
-# ---------------------------------------------------------------------------
-# Pemetaan skema
-# ---------------------------------------------------------------------------
-
 
 def _alias_match(header: str, aliases: tuple[str, ...]) -> int | None:
     """Skor kecocokan header terhadap daftar alias; makin kecil makin tepat."""
@@ -791,12 +771,6 @@ def build_df_mr_database(
     frame = pd.DataFrame.from_records(records, columns=list(MR_COLUMNS))
     return frame, notes, totals
 
-
-# ---------------------------------------------------------------------------
-# Penggabungan dua sumber
-# ---------------------------------------------------------------------------
-
-
 def _as_period_series(frame: pd.DataFrame) -> pd.Series:
     if frame.empty:
         return pd.Series([], dtype="object")
@@ -945,7 +919,6 @@ def build_df_mr(
     today = pd.Timestamp.today().normalize() if today is None else pd.Timestamp(today)
     term_year = periods.term_start_year(today)
 
-    # ---- Active ESSM (historis, sampai September 2026) ----
     active_load = SourceLoad(name=SOURCE_ACTIVE_ESSM, frame=pd.DataFrame())
     try:
         if active_grids is None:
@@ -975,7 +948,6 @@ def build_df_mr(
         )
         active_load.frame = pd.DataFrame()
 
-    # ---- Market Research database (Oktober 2026 ke atas) ----
     database_load = SourceLoad(name=SOURCE_MR_DATABASE, frame=pd.DataFrame())
     try:
         if database_grids is None and not sheets.market_research_db_configured():
@@ -1026,12 +998,6 @@ def build_df_mr(
         sources={SOURCE_ACTIVE_ESSM: active_load, SOURCE_MR_DATABASE: database_load},
         notes=notes + database_load.notes,
     )
-
-
-# ---------------------------------------------------------------------------
-# Preflight CLI (READ-ONLY, tidak pernah menulis)
-# ---------------------------------------------------------------------------
-
 
 def _preflight() -> int:
     report = sheets.market_research_db_access_report()

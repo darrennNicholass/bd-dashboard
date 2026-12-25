@@ -77,17 +77,10 @@ from .preparation import (
     normalize_partner_name,
 )
 
-# ---------------------------------------------------------------------------
-# Konstanta
-# ---------------------------------------------------------------------------
-
-# Scope df_conversion yang berarti "seluruh periode" (baris 3 di sheet).
 SCOPE_ALL = "all"
 
-# Batas kategori "segera berakhir", dalam bulan.
 EXPIRY_SOON_MONTHS = 3
 
-# Label kategori expiry. Urutan = urutan tampil, dari paling mendesak.
 EXPIRY_EXPIRED = "expired"
 EXPIRY_THIS_MONTH = "berakhir bulan ini"
 EXPIRY_SOON = f"1-{EXPIRY_SOON_MONTHS} bulan lagi"
@@ -102,17 +95,8 @@ EXPIRY_CATEGORIES: tuple[str, ...] = (
     EXPIRY_UNKNOWN,
 )
 
-# Nama yang dipakai kalau kolom stakeholder kosong di sumber. Lebih jujur
-# daripada label kosong yang tidak terbaca di grafik.
 STAKEHOLDER_UNKNOWN = "(tidak diisi)"
 
-
-# ---------------------------------------------------------------------------
-# Konstanta post-partnership
-# ---------------------------------------------------------------------------
-
-# Status dokumen post-partnership. Sengaja bahasa Inggris supaya sama dengan
-# label yang dipakai tim BD di sheet dan di UI.
 POST_STATUS_COMPLETED = "Completed"
 POST_STATUS_MISSING = "Missing"
 POST_STATUS_NOT_REQUIRED = "Not Required Yet"
@@ -130,12 +114,9 @@ POST_STATUSES: tuple[str, ...] = (
     POST_STATUS_UNAVAILABLE,
 )
 
-# Kunci sumber yang bisa dilaporkan tidak tersedia oleh pemanggil.
 POST_SOURCE_SURVEY = "survey"
 POST_SOURCE_REPORT = "report"
 
-# Dua kewajiban post-partnership yang dilacak.
-# (nama kolom status, label tampilan, kunci sumber)
 POST_REQUIREMENTS: tuple[tuple[str, str, str], ...] = (
     ("survey_status", "Partnership Survey", POST_SOURCE_SURVEY),
     ("report_status", "Partnership Report", POST_SOURCE_REPORT),
@@ -149,11 +130,6 @@ EXPIRY_WARNING_DAYS = 30
 URGENCY_CRITICAL = "critical"   # 0-7 hari
 URGENCY_WARNING = "warning"     # 8-30 hari
 URGENCY_NORMAL = "normal"       # lebih dari 30 hari
-
-
-# ---------------------------------------------------------------------------
-# Util internal
-# ---------------------------------------------------------------------------
 
 
 def _require_columns(df: pd.DataFrame, columns: tuple[str, ...], name: str) -> None:
@@ -174,12 +150,6 @@ def _empty(df: pd.DataFrame | None) -> bool:
 def _month_categorical(values: pd.Series) -> pd.Categorical:
     """Jadikan bulan kategori berurutan masa jabatan (February -> January)."""
     return pd.Categorical(values, categories=list(TERM_MONTH_ORDER), ordered=True)
-
-
-# ---------------------------------------------------------------------------
-# KPI 1 & 2 — Market Research
-# ---------------------------------------------------------------------------
-
 
 def get_total_mr(df_mr: pd.DataFrame) -> int:
     """Total Market Research = jumlah kemunculan nama PIC.
@@ -211,7 +181,6 @@ def get_mr_by_pic(df_mr: pd.DataFrame) -> pd.DataFrame:
     result["share_percent"] = (
         (result["total_mr"] / total * 100).round(2) if total else float("nan")
     )
-    # Urutan: MR terbanyak dulu; kalau seri, alfabetis supaya stabil.
     return result.sort_values(
         ["total_mr", "pic_aiesec"], ascending=[False, True]
     ).reset_index(drop=True)
@@ -237,12 +206,6 @@ def get_mr_by_month(df_mr: pd.DataFrame) -> pd.DataFrame:
     result["total_mr"] = result["total_mr"].astype(int)
     return result
 
-
-# ---------------------------------------------------------------------------
-# KPI 3 — Partner aktif
-# ---------------------------------------------------------------------------
-
-
 def get_active_partners(df_partner: pd.DataFrame) -> pd.DataFrame:
     """Subset partner yang AKTIF menurut aturan BD (ada LoA + belum berakhir)."""
     if _empty(df_partner):
@@ -264,12 +227,6 @@ def get_partner_count(df_partner: pd.DataFrame) -> int:
     if _empty(df_partner):
         return 0
     return int(len(df_partner))
-
-
-# ---------------------------------------------------------------------------
-# KPI 4 — Sales funnel conversion rate
-# ---------------------------------------------------------------------------
-
 
 def get_conversion_rate(
     df_conversion: pd.DataFrame,
@@ -350,12 +307,6 @@ def get_conversion_by_month(df_conversion: pd.DataFrame) -> pd.DataFrame:
         .reset_index(drop=True)
     )
 
-
-# ---------------------------------------------------------------------------
-# KPI 5 & 6 — Financial Revenue dan In-Kind Value (SELALU TERPISAH)
-# ---------------------------------------------------------------------------
-
-
 def get_financial_revenue(df_financial: pd.DataFrame) -> float:
     """Total Financial Revenue (uang tunai diterima).
 
@@ -420,12 +371,6 @@ def get_revenue_by_partner(df_revenue: pd.DataFrame, amount_column: str) -> pd.D
         ["amount", "partner_name"], ascending=[False, True]
     ).reset_index(drop=True)
 
-
-# ---------------------------------------------------------------------------
-# KPI 7 — Distribusi stakeholder
-# ---------------------------------------------------------------------------
-
-
 def get_stakeholder_distribution(
     df_partner: pd.DataFrame, active_only: bool = False
 ) -> pd.DataFrame:
@@ -455,12 +400,6 @@ def get_stakeholder_distribution(
     return result.sort_values(
         ["partner_count", "stakeholder"], ascending=[False, True]
     ).reset_index(drop=True)
-
-
-# ---------------------------------------------------------------------------
-# KPI 8 — Document Tracker (hanya partner aktif)
-# ---------------------------------------------------------------------------
-
 
 def get_document_tracker(
     df_partner: pd.DataFrame, invoice_exceptions: dict[str, str] | None = None
@@ -517,7 +456,6 @@ def get_document_tracker(
     tracker["document_compliance_percent"] = (
         tracker[satisfied].sum(axis=1) / len(satisfied) * 100
     ).round(2)
-    # Yang dokumennya paling banyak bolong ditaruh di atas: itu yang perlu ditagih.
     return tracker.sort_values(
         ["documents_missing", "partner_name"], ascending=[False, True]
     ).reset_index(drop=True)
@@ -554,12 +492,6 @@ def get_document_completeness(
             }
         )
     return pd.DataFrame(rows, columns=columns)
-
-
-# ---------------------------------------------------------------------------
-# KPI 9 — Partnership Expiry Tracker
-# ---------------------------------------------------------------------------
-
 
 def categorize_expiry(months_remaining) -> str:
     """Kategori expiry berbasis bulan (sumber hanya memberi level bulan)."""
@@ -625,7 +557,6 @@ def get_partnership_expiry(
         )
 
     result["expiry_category"] = result["months_remaining"].map(categorize_expiry)
-    # Kontrak tanpa Month End ditaruh paling akhir, bukan dianggap paling dekat.
     return (
         result[columns]
         .sort_values("end_month", na_position="last")
@@ -660,12 +591,6 @@ def get_expiry_summary(
         for category in EXPIRY_CATEGORIES
     ]
     return pd.DataFrame(rows, columns=columns)
-
-
-# ---------------------------------------------------------------------------
-# KPI 10 — Post-partnership: Partnership Survey & Partnership Report
-# ---------------------------------------------------------------------------
-
 
 def _resolve_reference(reference_date: pd.Timestamp | None) -> pd.Timestamp:
     """Tanggal acuan yang dipakai membandingkan tanggal akhir partnership."""
@@ -1144,19 +1069,12 @@ def get_partnership_document_status(
         )
 
     result = pd.DataFrame(rows, columns=columns)
-    # Yang sudah wajib ditaruh di atas, lalu yang paling dekat berakhir.
     result["_order"] = result["is_due"].map({True: 0, False: 1})
     return (
         result.sort_values(["_order", "end_date", "partner_name"], na_position="last")
         .drop(columns="_order")
         .reset_index(drop=True)
     )
-
-
-# ---------------------------------------------------------------------------
-# KPI 11 — Partner yang segera berakhir (berbasis HARI)
-# ---------------------------------------------------------------------------
-
 
 def categorize_urgency(days_remaining) -> str:
     """Tingkat urgensi kartu partner yang segera berakhir.
@@ -1256,12 +1174,6 @@ def get_expiring_partners(
     if limit is not None:
         result = result.head(int(limit))
     return result
-
-
-# ---------------------------------------------------------------------------
-# Ringkasan headline KPI
-# ---------------------------------------------------------------------------
-
 
 def get_kpi_summary(
     df_mr: pd.DataFrame,

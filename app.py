@@ -51,41 +51,6 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-# ---------------------------------------------------------------------------
-# Perbaikan font ikon — WAJIB disisipkan ke SETIAP blok <style> dashboard
-# ---------------------------------------------------------------------------
-#
-# MASALAH YANG DIPERBAIKI
-#   Streamlit menggambar ikon sebagai LIGATUR TEKS, bukan sebagai gambar:
-#
-#       <span data-testid="stIconMaterial">keyboard_double_arrow_left</span>
-#
-#   Span itu hanya berubah menjadi panah kalau font "Material Symbols
-#   Rounded" yang dipakai untuk merendernya.
-#
-#   Dashboard ini punya aturan font global dengan selektor [class*="st-"].
-#   Kelas emotion milik Streamlit berbentuk "st-emotion-cache-..." sehingga
-#   IKUT COCOK dengan selektor itu. Karena CSS kita disuntikkan setelah CSS
-#   Streamlit dan spesifisitasnya sama, font ikon tertimpa font teks biasa.
-#   Akibatnya yang tampil justru NAMA ikonnya sebagai tulisan:
-#
-#       keyboard_double_arrow_left / keyboard_double_arrow_right
-#           -> tombol buka/tutup sidebar
-#       keyboard_arrow_down / keyboard_arrow_right
-#           -> panah expander dan panah geser tab
-#       info, warning, help
-#           -> ikon st.warning, st.info, dan ikon bantuan pada kartu KPI
-#       fullscreen, download, search
-#           -> toolbar yang muncul saat kursor melewati grafik dan tabel
-#
-#   Itulah "tulisan aneh yang muncul saat hover" - bukan teks ganda,
-#   melainkan ikon yang gagal menjadi ikon.
-#
-# CARA PERBAIKANNYA
-#   Font ikon dipasang ulang secara eksplisit. Selektornya memakai
-#   data-testid (dan kelas target emotion sebagai cadangan) supaya tepat
-#   sasaran, dan !important dipakai SENGAJA: aturan ini memang harus
-#   menang melawan aturan font global mana pun, sekarang maupun nanti.
 ICON_FONT_CSS = """
   [data-testid="stIconMaterial"],
   [data-testid="stAlertDynamicIcon"],
@@ -121,35 +86,6 @@ ICON_FONT_CSS = """
   }
 """
 
-# =========================================================
-# TEMA TAMPILAN (Dark / Light)
-# =========================================================
-#
-# Dark Mode adalah tampilan yang sudah ada dan tetap menjadi bawaan. Light
-# Mode adalah desain terpisah (putih + biru lembut), bukan hasil pembalikan
-# warna.
-#
-# CARA KERJANYA
-#   Pilihan tema disimpan di st.session_state dengan key THEME_STATE_KEY,
-#   diisi oleh pemilih tema di sidebar. Karena nilainya sudah ada di session
-#   state SEBELUM skrip dijalankan ulang, lembar gaya yang tepat bisa
-#   disuntikkan di bagian paling atas halaman - jadi tidak ada kedipan
-#   "dark dulu, baru light".
-#
-#   Hanya LAPISAN TAMPILAN yang berubah: tidak ada perubahan pada data,
-#   perhitungan, maupun penyimpanan. Pilihan tema juga tidak mengosongkan
-#   filter atau draf yang sedang diisi, karena nilainya hidup di session
-#   state yang sama seperti widget lain.
-#
-# BATAS YANG DIKETAHUI
-#   st.dataframe / st.data_editor digambar di atas <canvas> memakai tema
-#   bawaan Streamlit (.streamlit/config.toml), sehingga sel tabelnya tidak
-#   bisa diwarnai ulang lewat CSS. Di Light Mode, bingkai dan judul kartunya
-#   mengikuti palet terang, tetapi isi tabel tetap memakai tema Streamlit.
-#   Pengguna yang ingin tabel ikut terang bisa mengubahnya dari menu
-#   Appearance milik Streamlit; palet [theme.light] di config.toml sudah
-#   disiapkan untuk itu.
-
 THEME_DARK = "Dark"
 THEME_LIGHT = "Light"
 THEME_CHOICES: tuple[str, ...] = (THEME_DARK, THEME_LIGHT)
@@ -165,14 +101,7 @@ def selected_theme() -> str:
 THEME = selected_theme()
 IS_LIGHT_THEME = THEME == THEME_LIGHT
 
-# Grafik Plotly ikut tema: hanya warna teks, garis bantu, dan warna "muted"
-# yang berubah; palet biru merek tetap sama.
 charts.use_theme(charts.THEME_LIGHT if IS_LIGHT_THEME else charts.THEME_DARK)
-
-
-# =========================================================
-# ACCESS CONTROL
-# =========================================================
 
 ENTRY_DARK_STYLE = """
 <style>
@@ -207,9 +136,6 @@ ENTRY_DARK_STYLE = """
 </style>
 """
 
-# Light Mode untuk halaman akses: putih bersih dengan aksen biru lembut,
-# bukan kebalikan dari versi gelapnya. Teks dibuat navy supaya tetap terbaca
-# walau tema bawaan Streamlit gelap.
 ENTRY_LIGHT_STYLE = """
 <style>
   .stApp {
@@ -260,11 +186,6 @@ def apply_entry_theme() -> None:
 if "access_mode" not in st.session_state:
     st.session_state.access_mode = None
 
-
-# ---------- LANDING PAGE ----------
-# ---------- LANDING PAGE ----------
-# ---------- LANDING PAGE ----------
-# ---------- LANDING PAGE ----------
 if st.session_state.access_mode is None:
 
     st.markdown(
@@ -376,10 +297,6 @@ if st.session_state.access_mode is None:
         unsafe_allow_html=True,
     )
 
-    # ==========================
-    # HEADER
-    # ==========================
-
     apply_entry_theme()
 
     st.markdown(
@@ -419,16 +336,11 @@ if st.session_state.access_mode is None:
         unsafe_allow_html=True,
     )
 
-    # ==========================
-    # ACCESS CARDS
-    # ==========================
-
     space1, public_col, member_col, space2 = st.columns(
         [0.12, 1, 1, 0.12],
         gap="medium",
     )
 
-    # PUBLIC
     with public_col:
 
         public_html = (
@@ -469,7 +381,6 @@ if st.session_state.access_mode is None:
             st.session_state.access_mode = "anonymous"
             st.rerun()
 
-    # MEMBER
     with member_col:
 
         member_html = (
@@ -524,11 +435,8 @@ if st.session_state.access_mode is None:
 
     st.stop()
 
-# ---------- MEMBER LOGIN ----------
 if st.session_state.access_mode == "login":
 
-    # Gaya khusus halaman login. Tetap biru-putih seperti dashboard, tapi
-    # lebih lapang karena hanya ada satu kartu di layar.
     st.markdown(
         """
         <style>
@@ -694,8 +602,6 @@ if st.session_state.access_mode == "login":
             password = st.text_input(
                 "Member password",
                 type="password",
-                # Bukan deretan titik: placeholder berisi titik-titik terbaca
-                # seperti kolom yang sudah terisi.
                 placeholder="Enter password",
                 label_visibility="collapsed",
                 key="member_password_input",
@@ -737,32 +643,21 @@ if st.session_state.access_mode == "login":
 
     st.stop()
 
-
-# ---------- ACCESS STATUS ----------
 IS_MEMBER = st.session_state.access_mode == "member"
 
 def protected(value: str) -> str:
     return value if IS_MEMBER else "XXX"
 
-# ---------------------------------------------------------------------------
-# Konfigurasi
-# ---------------------------------------------------------------------------
-
 # Data ESSM diperbarui manual oleh tim BD, jadi 15 menit sudah cukup segar
 # dan menghemat kuota Google Sheets API.
 CACHE_TTL_SECONDS = 15 * 60
 
-# Modebar Plotly disembunyikan: ini dashboard, bukan alat eksplorasi grafik.
 PLOTLY_CONFIG = {"displayModeBar": False, "displaylogo": False, "responsive": True}
 
 RANGE_ALL = "Semua"
 RANGE_QUARTER = "Kuartal"
 RANGE_MONTH = "Bulan"
 
-# Warna delta sekaligus mewarnai sparkline di kartu KPI. Semuanya dijaga
-# di keluarga biru: indigo (primary) dan biru langit, sejalan dengan warna
-# KPI itu di grafik (financial indigo, in-kind biru langit). Variasi
-# tampilan datang dari bentuk sparkline-nya, bukan dari warna acak.
 KPI_COLORS = {
     "mr": "primary",
     "partner": "blue",
@@ -770,11 +665,6 @@ KPI_COLORS = {
     "financial": "primary",
     "inkind": "blue",
 }
-
-
-# ---------------------------------------------------------------------------
-# Gaya
-# ---------------------------------------------------------------------------
 
 STYLE = """
 <style>
@@ -1174,8 +1064,6 @@ STYLE = """
 """
 st.markdown(STYLE, unsafe_allow_html=True)
 
-# Dark navy theme overrides the existing component hooks, preserving layout
-# and widget behavior while giving all dashboard sections one visual system.
 DARK_STYLE = """
 <style>
   .stApp {
@@ -1319,16 +1207,6 @@ DARK_STYLE = """
 </style>
 """
 
-# ---------------------------------------------------------------------------
-# LIGHT MODE — desain terpisah: putih + biru lembut
-# ---------------------------------------------------------------------------
-#
-# Bukan pembalikan Dark Mode. Arahnya: latar putih bersih dengan sapuan biru
-# sangat muda, kartu putih berbatas biru-abu halus, aksen biru terkendali,
-# dan teks navy. Hook CSS-nya SAMA dengan Dark Mode (data-testid dan
-# st-key-<key> milik API Streamlit), jadi tata letak dan perilaku widget
-# tidak berubah sama sekali.
-#
 # Warna teks dipaksa eksplisit karena tema bawaan Streamlit di config.toml
 # adalah dark: tanpa aturan ini, teks terang akan tak terbaca di latar putih.
 LIGHT_STYLE = """
@@ -1586,13 +1464,7 @@ LIGHT_STYLE = """
 </style>
 """
 
-# Dark Mode tetap bawaan; Light Mode dipasang hanya kalau dipilih pengguna.
 st.markdown(LIGHT_STYLE if IS_LIGHT_THEME else DARK_STYLE, unsafe_allow_html=True)
-
-
-# ---------------------------------------------------------------------------
-# Pengambilan data
-# ---------------------------------------------------------------------------
 
 
 @st.cache_data(ttl=CACHE_TTL_SECONDS, show_spinner="Menarik data dari ESSM ...")
@@ -1728,12 +1600,6 @@ def friendly_load_error(exc: BaseException) -> str:
         "`credentials.json`, dan akses Viewer ke kedua spreadsheet."
     )
 
-
-# ---------------------------------------------------------------------------
-# Format tampilan
-# ---------------------------------------------------------------------------
-
-
 def number(value) -> str:
     """1694 -> 1.694 (pemisah ribuan gaya Indonesia)."""
     if value is None or pd.isna(value):
@@ -1819,11 +1685,6 @@ def attention_list(rows: list[dict]) -> None:
             "</div>"
         )
     st.markdown(f'<div class="bd-list">{"".join(items)}</div>', unsafe_allow_html=True)
-
-
-# ---------------------------------------------------------------------------
-# Format tampilan: post-partnership & masa berakhir
-# ---------------------------------------------------------------------------
 
 # Gaya badge per status. Lambang teks selalu ikut, jadi statusnya tetap
 # terbaca tanpa harus membedakan warna.
@@ -1969,12 +1830,6 @@ def expiry_cards(rows: list[dict]) -> None:
         f'<div class="bd-exp-grid">{"".join(cards)}</div>', unsafe_allow_html=True
     )
 
-
-# ---------------------------------------------------------------------------
-# Sidebar: pilihan periode
-# ---------------------------------------------------------------------------
-
-
 def sidebar_group(title: str) -> None:
     """Judul kelompok kontrol di sidebar, dengan garis pemisah halus."""
     st.markdown(
@@ -2001,7 +1856,6 @@ def sidebar_controls() -> tuple[object, bool]:
             unsafe_allow_html=True,
         )
 
-        # ---- Dashboard Controls ----
         sidebar_group("Dashboard Controls")
         with st.container(border=True, key="side_controls"):
             mode = st.segmented_control(
@@ -2029,11 +1883,6 @@ def sidebar_controls() -> tuple[object, bool]:
                     format_func=lambda value: str(value).title(),
                 )
 
-        # ---- Appearance ----
-        # Pemilih tema sengaja diletakkan di sidebar, satu kelompok sendiri:
-        # mudah ditemukan, tidak menambah widget di area konten, dan nilainya
-        # hidup di session state yang sama seperti filter lain sehingga
-        # berganti tema tidak mengosongkan periode atau draf S&D.
         sidebar_group("Appearance")
         with st.container(border=True, key="side_theme"):
             # st.radio (bukan segmented_control) dipakai sengaja: radio selalu
@@ -2048,7 +1897,6 @@ def sidebar_controls() -> tuple[object, bool]:
                      "dan biru lembut. Pilihan berlaku selama sesi browser ini.",
             )
 
-        # ---- Data Source ----
         sidebar_group("Data Source")
         with st.container(border=True, key="side_source"):
             st.markdown(
@@ -2058,7 +1906,6 @@ def sidebar_controls() -> tuple[object, bool]:
             )
             refresh = st.button("Muat ulang data", width="stretch", type="secondary")
 
-        # ---- Access ----
         sidebar_group("Access")
         with st.container(border=True, key="side_access"):
             if IS_MEMBER:
@@ -2076,12 +1923,6 @@ def sidebar_controls() -> tuple[object, bool]:
             )
 
     return selection, refresh
-
-
-# ---------------------------------------------------------------------------
-# Bagian-bagian halaman
-# ---------------------------------------------------------------------------
-
 
 def header(frame: periods.PeriodFrames, loaded_at: pd.Timestamp) -> None:
     left, right = st.columns([3, 2], vertical_alignment="center")
@@ -2988,10 +2829,6 @@ def tab_snd_tracker(data: dict) -> None:
     baseline = st.session_state[baseline_key]
     stale = baseline["storage"] != store.storage_identity or baseline["revision"] != current_revision
     if stale:
-        # The "Reload saved requirements" button used to be the only way out of
-        # this state. It is gone from the UI, so the saved version is reloaded
-        # automatically instead: the store is the source of truth, and leaving a
-        # stale baseline on screen would keep Save disabled indefinitely.
         _snd_reload_saved_requirements(
             key,
             baseline_key,
@@ -3088,9 +2925,6 @@ def tab_snd_tracker(data: dict) -> None:
                         st.rerun()
         if previous:
             _snd_check_results(previous)
-# ---------------------------------------------------------------------------
-# Section baru: post-partnership & masa berakhir
-# ---------------------------------------------------------------------------
 
 
 def source_warnings(data: dict) -> None:
@@ -3152,8 +2986,6 @@ def section_partnership_report_survey(data: dict) -> None:
                 "tetap Not Required Yet karena belum ditagih."
             )
 
-        # Tinggi dibatasi supaya daftar seluruh partner tidak mendorong
-        # section di bawahnya terlalu jauh; isinya bisa digulir.
         with st.container(height=360, border=False):
             status_table(post_status_rows(status))
 
@@ -3288,12 +3120,6 @@ def section_expiring_partners(data: dict) -> None:
 
         expiry_cards(rows)
 
-
-# ---------------------------------------------------------------------------
-# Penyiapan data untuk tampilan
-# ---------------------------------------------------------------------------
-
-
 def active_partner_trend(df_partner: pd.DataFrame, today: pd.Timestamp) -> list[int]:
     """Jumlah partner aktif di akhir setiap bulan masa jabatan.
 
@@ -3347,12 +3173,6 @@ def watchlist_rows(expiry_detail: pd.DataFrame, limit: int = 6) -> list[dict]:
             }
         )
     return rows
-
-
-# ---------------------------------------------------------------------------
-# Penyiapan baris tampilan: post-partnership & masa berakhir
-# ---------------------------------------------------------------------------
-
 
 def date_label(value) -> str:
     """Tanggal panjang yang enak dibaca: 30 September 2026."""
@@ -3524,7 +3344,6 @@ def build_view_data(
         "expiry_detail": expiry_detail,
         "active_trend": active_partner_trend(frame.df_partner, today),
         "watchlist": watchlist_rows(expiry_detail),
-        # ---- post-partnership ----
         "post_tracker": post_tracker,
         "post_summary": metrics.get_post_partnership_summary(post_tracker),
         "post_completeness": metrics.get_post_partnership_completeness(post_tracker),
@@ -3549,10 +3368,6 @@ def mask_anonymous_data(data: dict) -> dict:
 
     masked = copy.deepcopy(data)
     masked["anonymous_demo"] = True
-
-    # =====================================================
-    # HELPER
-    # =====================================================
 
     def demo_values(length: int, start: int = 10) -> list[int]:
         """
@@ -3602,10 +3417,6 @@ def mask_anonymous_data(data: dict) -> dict:
 
         return df
 
-    # =====================================================
-    # SUMMARY / KPI
-    # =====================================================
-
     summary = masked.get("summary", {})
 
     if summary:
@@ -3618,10 +3429,6 @@ def mask_anonymous_data(data: dict) -> dict:
 
     # Nilai di atas hanya dummy untuk kebutuhan chart.
     # Tulisan KPI tetap menjadi XXX karena protected().
-
-    # =====================================================
-    # MARKET RESEARCH
-    # =====================================================
 
     mr_pic = masked.get("mr_by_pic")
 
@@ -3654,10 +3461,6 @@ def mask_anonymous_data(data: dict) -> dict:
 
         masked["mr_by_month"] = mr_month
 
-    # =====================================================
-    # ACTIVE PARTNER TREND
-    # =====================================================
-
     trend = masked.get("active_trend")
 
     if trend:
@@ -3665,10 +3468,6 @@ def mask_anonymous_data(data: dict) -> dict:
             8, 10, 12, 11, 14, 16,
             18, 17, 20, 21, 19, 22
         ][:len(trend)]
-
-    # =====================================================
-    # STAKEHOLDER
-    # =====================================================
 
     stakeholder = masked.get("stakeholder")
 
@@ -3687,10 +3486,6 @@ def mask_anonymous_data(data: dict) -> dict:
             )
 
         masked["stakeholder"] = stakeholder
-
-    # =====================================================
-    # CONVERSION FUNNEL
-    # =====================================================
 
     funnel = masked.get("funnel")
 
@@ -3712,10 +3507,6 @@ def mask_anonymous_data(data: dict) -> dict:
 
         masked["funnel"] = funnel
 
-    # =====================================================
-    # CONVERSION PER MONTH
-    # =====================================================
-
     conversion = masked.get("conversion_monthly")
 
     if conversion is not None and not conversion.empty:
@@ -3729,10 +3520,6 @@ def mask_anonymous_data(data: dict) -> dict:
             ][:len(conversion)]
 
         masked["conversion_monthly"] = conversion
-
-    # =====================================================
-    # FINANCIAL / IN-KIND MONTHLY
-    # =====================================================
 
     for key in ["financial_monthly", "inkind_monthly"]:
 
@@ -3749,10 +3536,6 @@ def mask_anonymous_data(data: dict) -> dict:
                 ]
 
             masked[key] = df
-
-    # =====================================================
-    # REVENUE PER PARTNER
-    # =====================================================
 
     for key in ["financial_partner", "inkind_partner"]:
 
@@ -3778,10 +3561,6 @@ def mask_anonymous_data(data: dict) -> dict:
 
             masked[key] = df
 
-    # =====================================================
-    # WATCHLIST
-    # =====================================================
-
     watchlist = masked.get("watchlist", [])
 
     anonymous_watchlist = []
@@ -3797,10 +3576,6 @@ def mask_anonymous_data(data: dict) -> dict:
         anonymous_watchlist.append(new_row)
 
     masked["watchlist"] = anonymous_watchlist
-
-    # =====================================================
-    # DOCUMENT TRACKER
-    # =====================================================
 
     # Fixed demo rows: neither status nor partner count comes from ESSM.
     demo_tracker = pd.DataFrame([
@@ -3833,10 +3608,6 @@ def mask_anonymous_data(data: dict) -> dict:
         for document, column in zip(metrics.DOCUMENT_FIELDS, document_cols)
     ])
 
-    # =====================================================
-    # EXPIRY DETAIL
-    # =====================================================
-
     expiry = masked.get("expiry_detail")
 
     if expiry is not None and not expiry.empty:
@@ -3856,10 +3627,6 @@ def mask_anonymous_data(data: dict) -> dict:
 
         masked["expiry_detail"] = expiry
 
-    # =====================================================
-    # EXPIRY SUMMARY
-    # =====================================================
-
     expiry_summary = masked.get("expiry_summary")
 
     if expiry_summary is not None and not expiry_summary.empty:
@@ -3878,10 +3645,6 @@ def mask_anonymous_data(data: dict) -> dict:
 
         masked["expiry_summary"] = expiry_summary
 
-    # =====================================================
-    # POST-PARTNERSHIP (Report & Survey)
-    # =====================================================
-    #
     # Nama partner disamarkan. STATUS tidak diubah: statusnya bukan data
     # sensitif dan justru bagian yang ingin diperlihatkan di mode publik.
     # Tanggal akhir partnership disembunyikan karena itu isi kontrak.
@@ -4053,11 +3816,6 @@ def mask_anonymous_data(data: dict) -> dict:
 
     return masked
 
-# ---------------------------------------------------------------------------
-# Main
-# ---------------------------------------------------------------------------
-
-
 def main() -> None:
     selection, refresh = sidebar_controls()
     if refresh:
@@ -4097,7 +3855,6 @@ def main() -> None:
         post_unavailable=post_frames["unavailable"],
         invoice_exceptions=invoice_exceptions,
     )
-    # Anonymous tidak menerima data asli untuk visualisasi
     if not IS_MEMBER:
         data = mask_anonymous_data(data)
     # Diagnostik sumber MR tidak memuat data partner, jadi aman dipasang

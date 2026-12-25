@@ -49,18 +49,12 @@ import pandas as pd
 
 from . import sheets
 
-# ---------------------------------------------------------------------------
-# Konstanta
-# ---------------------------------------------------------------------------
-
-# Header row hasil verifikasi Phase 2 (1-based seperti tampilan Google Sheets).
 HEADER_ROW_NUMBER = 1
 
 # Kolom NO dipakai untuk dua hal: mengenali baris record (isinya angka)
 # dan mengenali penanda bulan (isinya nama bulan).
 NO_COLUMN_HEADER = "no"
 
-# Nama header yang dicari, sudah dinormalisasi (huruf kecil, spasi rapat).
 EXPECTED_HEADERS: dict[str, str] = {
     "no": NO_COLUMN_HEADER,
     "partner_name": "partner's name",
@@ -68,7 +62,6 @@ EXPECTED_HEADERS: dict[str, str] = {
     "date_of_mr": "date of mr",
 }
 
-# Urutan bulan mengikuti masa jabatan AIESEC: mulai February, berakhir January.
 TERM_MONTH_ORDER: tuple[str, ...] = (
     "february", "march", "april", "may", "june", "july",
     "august", "september", "october", "november", "december", "january",
@@ -81,7 +74,6 @@ MONTH_TOKENS = frozenset(TERM_MONTH_ORDER) | frozenset(
     }
 )
 
-# Padanan nama bulan Indonesia -> Inggris, supaya labelnya konsisten.
 MONTH_ALIASES: dict[str, str] = {
     "januari": "january", "februari": "february", "maret": "march",
     "mei": "may", "juni": "june", "juli": "july",
@@ -89,10 +81,8 @@ MONTH_ALIASES: dict[str, str] = {
     "nopember": "november", "desember": "december",
 }
 
-# Keputusan BD: dua bulan ini tidak dipakai (lihat aturan 4 di docstring).
 EXCLUDED_MONTHS: tuple[str, ...] = ("february", "march")
 
-# Nilai error Google Sheets. Diperlakukan sebagai "tidak ada nilai".
 SPREADSHEET_ERRORS = frozenset(
     {"#REF!", "#N/A", "#VALUE!", "#DIV/0!", "#NAME?", "#NULL!", "#ERROR!"}
 )
@@ -104,11 +94,6 @@ INVISIBLE_CHARS = re.compile(r"[\u200b-\u200f\u2060\ufeff]")
 # Format tanggal yang ditemukan di sumber. Sengaja eksplisit, bukan
 # tebak-tebakan otomatis, supaya salah-baca hari/bulan tidak terjadi diam-diam.
 DATE_FORMATS: tuple[str, ...] = ("%Y-%m-%d", "%m/%d/%Y")
-
-
-# ---------------------------------------------------------------------------
-# Util nilai sel
-# ---------------------------------------------------------------------------
 
 
 def clean_text(value) -> str:
@@ -146,26 +131,6 @@ def normalize_partner_function(value) -> str | None:
     """Normalize only recognized function labels; never guess from other text."""
     token = re.sub(r"[\W_]+", "", clean_text(value).casefold())
     return {"eld": "ELDs", "elds": "ELDs", "ewa": "EwAs", "ewas": "EwAs", "ss": "SS"}.get(token)
-
-
-# ---------------------------------------------------------------------------
-# Invoice exception — satu bentuk kanonik untuk semua lapisan
-# ---------------------------------------------------------------------------
-#
-# ATURAN BISNIS (dikonfirmasi BD):
-#   Partnership in-kind dan partner tanpa membership TIDAK memerlukan invoice,
-#   jadi Invoice Exception menampilkan "N/A", bukan "Missing".
-#
-# MASALAH YANG DIPERBAIKI:
-#   Nilai pengecualian pernah tersimpan dalam bentuk lain ("inkind", "in-kind",
-#   "IN KIND", "no membership") - lewat edit manual di storage, versi lama, atau
-#   hasil migrasi. Lapisan penyimpanan hanya mengenali ejaan tepat "In-Kind" dan
-#   "No Membership", sehingga ejaan lain DIBUANG diam-diam dan partner yang sudah
-#   ditandai inkind kembali terbaca "Missing".
-#
-#   Karena itu perbandingan status tidak boleh lagi bergantung pada huruf besar/
-#   kecil, tanda hubung, atau spasi. Nilai sumber tidak diubah; yang
-#   dinormalisasi hanya pembacaannya (dan penulisan baru selalu kanonik).
 
 #: Alasan pengecualian invoice dalam bentuk kanonik.
 INVOICE_EXCEPTION_REASONS: tuple[str, ...] = ("In-Kind", "No Membership")
@@ -291,12 +256,6 @@ def cell(grid: list[list[str]], row_index: int, col_index: int) -> str:
     row = grid[row_index]
     return row[col_index] if col_index < len(row) else ""
 
-
-# ---------------------------------------------------------------------------
-# Resolusi kolom
-# ---------------------------------------------------------------------------
-
-
 def resolve_columns(headers: list[str]) -> dict[str, int]:
     """Cari index kolom berdasarkan NAMA header, bukan posisi tetap.
 
@@ -320,12 +279,6 @@ def resolve_columns(headers: list[str]) -> dict[str, int]:
             f"{HEADER_ROW_NUMBER}: {'; '.join(missing)}"
         )
     return resolved
-
-
-# ---------------------------------------------------------------------------
-# Ekstraksi record
-# ---------------------------------------------------------------------------
-
 
 def extract_mr_records(grid: list[list[str]], source_tab: str) -> list[dict]:
     """Ambil record Market Research dari satu tab.
@@ -372,12 +325,6 @@ def extract_mr_records(grid: list[list[str]], source_tab: str) -> list[dict]:
 
     return records
 
-
-# ---------------------------------------------------------------------------
-# Parsing tanggal
-# ---------------------------------------------------------------------------
-
-
 def parse_mr_dates(raw: pd.Series) -> pd.Series:
     """Parse tanggal dari beberapa format yang memang ada di sumber.
 
@@ -395,12 +342,6 @@ def parse_mr_dates(raw: pd.Series) -> pd.Series:
         )
         parsed[remaining] = attempt
     return parsed
-
-
-# ---------------------------------------------------------------------------
-# Pembangun df_mr
-# ---------------------------------------------------------------------------
-
 
 def build_df_mr(
     exclude_months: tuple[str, ...] = EXCLUDED_MONTHS,
@@ -440,7 +381,6 @@ def build_df_mr(
 
     df["date_of_mr"] = parse_mr_dates(df["date_of_mr_raw"])
 
-    # Buang bulan yang diputuskan tidak dipakai.
     excluded = {month.lower() for month in exclude_months}
     df = df[~df["month"].isin(excluded)].copy()
 
@@ -462,12 +402,6 @@ def build_df_mr(
     ]
     return df.sort_values(["month", "source_tab", "source_row"]).reset_index(drop=True)
 
-
-# ---------------------------------------------------------------------------
-# Validasi
-# ---------------------------------------------------------------------------
-
-
 def find_duplicate_records(df: pd.DataFrame) -> pd.DataFrame:
     """Kumpulkan record yang persis sama pada bulan+partner+PIC+tab.
 
@@ -488,13 +422,6 @@ def find_multi_pic_cells(df: pd.DataFrame) -> pd.DataFrame:
     pic = df["pic_aiesec"].fillna("")
     return df[pic.str.contains(pattern, case=False, regex=True, na=False)]
 
-
-# ===========================================================================
-# NATIONAL 1.1 - PARTNER & CONVERSION RATE (Phase 5)
-# ===========================================================================
-#
-# ATURAN BISNIS - dikonfirmasi BD setelah inspeksi Phase 4
-# ---------------------------------------------------------------------------
 # 1. Header di National_1.1 BERLAPIS TIGA. Nama kolom tersebar:
 #       baris 1 : PARTNER'S NAME, STAKEHODLER GROUPING, Status (For new sales)
 #       baris 2 : tahap funnel (1. Prospecting ... 5. Contract Signed)
@@ -527,15 +454,11 @@ def find_multi_pic_cells(df: pd.DataFrame) -> pd.DataFrame:
 # 7. Conversion rate DIAMBIL dari sheet, tidak pernah dihitung ulang.
 #    Sumbernya: nilai persen di baris ringkasan (baris 3 = seluruh periode)
 #    dan di setiap baris penanda bulan.
-# ---------------------------------------------------------------------------
 
-# Baris yang memuat nama kolom di National_1.1 (1-based).
 PARTNER_HEADER_ROWS = (1, 2, 3)
 
-# Baris ringkasan seluruh periode.
 PARTNER_TOTAL_ROW = 3
 
-# Label yang dicari, sudah dinormalisasi.
 PARTNER_LABELS: dict[str, str] = {
     "no": "no",
     "partner_name": "partner's name",
@@ -547,7 +470,6 @@ PARTNER_LABELS: dict[str, str] = {
     "end_month": "month end",
 }
 
-# Tahap funnel, sesuai sub-header baris 2. Urutan = urutan funnel.
 FUNNEL_STAGES: tuple[str, ...] = (
     "1. prospecting",
     "1. outreaching",
@@ -558,10 +480,8 @@ FUNNEL_STAGES: tuple[str, ...] = (
     "5. contract signed",
 )
 
-# Tahap yang dipakai sebagai Sales Funnel Conversion Rate (disetujui BD).
 CONVERSION_STAGE = "5. contract signed"
 
-# Kolom dokumen berlabel "Link"; dikenali dari tahap funnel sebelumnya.
 DOCUMENT_AFTER_STAGE: dict[str, str] = {
     "proposal": "2. proposal created & sent",
     "mom": "3. sales meeting",
@@ -581,13 +501,10 @@ FUNNEL_STAGE_SLUGS: dict[str, str] = {
     "5. contract signed": "stage_contract_signed",
 }
 
-# Semua kolom dokumen yang dilacak Document Tracker.
 DOCUMENT_FIELDS: tuple[str, ...] = ("proposal", "mom", "loa", "invoice")
 
-# Nilai yang berarti "tidak ada dokumen", bukan nama dokumen.
 DOCUMENT_ABSENT_MARKERS = frozenset({"-", "--", "n/a", "na", "none", "tbc", "tba", "x"})
 
-# Format Month of Signed / Month End di sumber: "FEB 26", "AUG 25".
 MONTH_YEAR_FORMAT = "%b %y"
 
 
@@ -630,7 +547,6 @@ def resolve_partner_columns(grid: list[list[str]]) -> dict[str, int]:
             continue
         resolved[field] = found[0]
 
-    # Tahap funnel dari sub-header baris 2.
     for stage in FUNNEL_STAGES:
         found = positions.get(stage)
         if not found:
@@ -733,7 +649,6 @@ def extract_partner_records(grid: list[list[str]]) -> list[dict]:
             "source_row": row_index + 1,
         }
 
-        # Flag tahap funnel (TRUE/FALSE di sumber), disimpan apa adanya.
         for stage in FUNNEL_STAGES:
             raw = clean_text(cell(grid, row_index, columns[f"stage::{stage}"]))
             record[FUNNEL_STAGE_SLUGS[stage]] = raw or None
@@ -742,7 +657,6 @@ def extract_partner_records(grid: list[list[str]]) -> list[dict]:
             == "TRUE"
         )
 
-        # Dokumen: simpan nilai mentah DAN hasil penilaian ada/tidak.
         for document in DOCUMENT_FIELDS:
             raw = clean_text(cell(grid, row_index, columns[document]))
             record[f"{document}_raw"] = raw or None
@@ -794,7 +708,6 @@ def apply_reference_date(
 
     result["is_ongoing"] = result["end_month"].map(not_yet_ended)
 
-    # ATURAN BD: partner aktif = ada LoA DAN kontrak belum berakhir.
     result["is_active"] = result["has_loa"] & result["is_ongoing"]
 
     result["months_remaining"] = pd.array(
@@ -875,15 +788,6 @@ def validate_document_columns(df: pd.DataFrame) -> pd.DataFrame:
         )
     return pd.DataFrame(rows)
 
-
-# ===========================================================================
-# NATIONAL 1.3 & 1.4 - FINANCIAL REVENUE & IN-KIND VALUE (Phase 6 & 7)
-# ===========================================================================
-#
-# Kedua tab strukturnya IDENTIK, jadi parser-nya dibagi.
-#
-# ATURAN BISNIS
-# ---------------------------------------------------------------------------
 # 1. Header berlapis dua: baris 1 (NO, MONTHS, PARTNER'S NAME) dan
 #    baris 2 (Date Received, Total Revenue / In Kind Value, Proof).
 #    Baris 3 adalah baris TOTAL, bukan record.
@@ -907,12 +811,9 @@ def validate_document_columns(df: pd.DataFrame) -> pd.DataFrame:
 #
 # 6. Financial Revenue dan In-Kind Value TIDAK PERNAH dijumlahkan menjadi
 #    satu "Total Revenue". Keduanya metrik terpisah.
-# ---------------------------------------------------------------------------
 
-# Baris TOTAL keseluruhan di kedua tab (1-based).
 REVENUE_TOTAL_ROW = 3
 
-# Baris yang memuat nama kolom.
 REVENUE_HEADER_ROWS = (1, 2)
 
 FINANCIAL_LABELS: dict[str, str] = {
@@ -935,10 +836,8 @@ INKIND_LABELS: dict[str, str] = {
     "proof": "proof",
 }
 
-# Format tanggal yang dicoba untuk Date Received, berurutan.
 RECEIVED_DATE_FORMATS: tuple[str, ...] = ("%m/%d/%Y", "%d/%m/%Y")
 
-# Pola angka uang.
 MONEY_US_STYLE = re.compile(r"^-?\d{1,3}(,\d{3})*(\.\d+)?$")   # 26,750,000.00
 MONEY_ID_STYLE = re.compile(r"^-?\d{1,3}(\.\d{3})*(,\d+)?$")   # 26.750.000,00
 MONEY_PLAIN = re.compile(r"^-?\d+(\.\d+)?$")
@@ -1115,7 +1014,6 @@ def _extract_revenue_records(
         no_value = clean_text(cell(grid, row_index, columns["no"]))
         month_value = clean_text(cell(grid, row_index, columns["month"]))
 
-        # Baris penanda kuartal: kolom MONTHS berisi "QUARTER #n".
         if month_value.upper().startswith("QUARTER"):
             current_quarter = month_value.upper()
             continue
@@ -1254,28 +1152,9 @@ def build_df_conversion(grid: list[list[str]] | None = None) -> pd.DataFrame:
 
     return pd.DataFrame(rows)
 
-
-
-# ===========================================================================
-# PENCOCOKAN NAMA PARTNER (dipakai lintas sheet)
-# ===========================================================================
-#
 # Nama partner adalah SATU-SATUNYA kunci yang tersedia untuk menghubungkan
 # National_1.1 (sumber tanggal akhir partnership), National_1.2 (Post-
 # Partnership Report), dan PSC (Partnership Survey). Tidak ada ID partner.
-#
-# Karena itu pencocokan dibuat toleran terhadap perbedaan penulisan yang
-# TERBUKTI ada di sumber, tanpa menjadi fuzzy matching agresif:
-#
-#   National_1.1            National_1.2 / PSC
-#   ----------------------  --------------------------------
-#   "Gen Z Outfit"          "GenZ Outfit Official"
-#   "Hangry"                "Hangry Indonesia"
-#   "Mandaya Hospital"      "Mandaya Royal Hospital Puri"
-#   "PT Paragon Corp"       "Paragon corp"
-#   "Jiwater"               "Ji Water (PT.Panca Tirta Prigen)"
-#   "BumiBaik"              "Bumibaik"
-#
 # ATURAN PENCOCOKAN - berurutan dari bukti terkuat ke terlemah:
 #   1. Nama ternormalisasi identik.
 #   2. Nama tanpa spasi/tanda baca identik  -> menangani "Gen Z" vs "GenZ".
@@ -1290,7 +1169,6 @@ def build_df_conversion(grid: list[list[str]] | None = None) -> pd.DataFrame:
 # "DMAC Chicken Crunch") dan kesalahan seperti itu sulit terlihat di
 # dashboard. Lebih baik satu partner tidak ketemu daripada dua partner
 # tertukar.
-# ---------------------------------------------------------------------------
 
 # Kata yang tidak membedakan identitas perusahaan. Dibuang sebelum
 # membandingkan kumpulan kata, supaya "PT Paragon Corp" dan "Paragon corp"
@@ -1359,23 +1237,19 @@ def partner_names_match(left, right) -> bool:
     if not left_norm or not right_norm:
         return False
 
-    # 1. identik setelah normalisasi
     if left_norm == right_norm:
         return True
 
     left_squash = left_norm.replace(" ", "")
     right_squash = right_norm.replace(" ", "")
 
-    # 2. identik setelah spasi dibuang
     if left_squash == right_squash:
         return True
 
-    # 3. salah satu memuat yang lain, dengan panjang minimal
     shorter, longer = sorted((left_squash, right_squash), key=len)
     if len(shorter) >= PARTNER_MATCH_MIN_SQUASH and shorter in longer:
         return True
 
-    # 4. kumpulan kata penting: himpunan bagian
     left_tokens = partner_name_tokens(left)
     right_tokens = partner_name_tokens(right)
     if not left_tokens or not right_tokens:
@@ -1414,13 +1288,6 @@ def match_partner_name(name, candidates) -> str | None:
             return candidate
     return None
 
-
-# ===========================================================================
-# NATIONAL 1.2 - POST-PARTNERSHIP REPORT
-# ===========================================================================
-#
-# ATURAN BISNIS - hasil inspeksi struktur sheet, bukan asumsi
-# ---------------------------------------------------------------------------
 # 1. Header BERLAPIS EMPAT:
 #       baris 1 : NO, PARTNER'S NAME, STAKEHODLER GROUPING, PIC FROM AIESEC,
 #                 STATUS (for Continued Partner), Partnership Period,
@@ -1452,12 +1319,9 @@ def match_partner_name(name, candidates) -> str | None:
 # 5. Kolom "Post-Partnership Survey" di sheet ini ikut dibawa sebagai
 #    catatan, tetapi status survey di dashboard DIAMBIL DARI PSC, karena
 #    PSC adalah sumber jawaban surveinya.
-# ---------------------------------------------------------------------------
 
-# Baris yang memuat nama kolom di National_1.2 (1-based).
 REPORT_HEADER_ROWS = (1, 2, 3, 4)
 
-# Label yang dicari, sudah dinormalisasi (huruf kecil, spasi rapat).
 REPORT_LABELS: dict[str, str] = {
     "no": "no",
     "partner_name": "partner's name",
@@ -1471,7 +1335,6 @@ REPORT_LABELS: dict[str, str] = {
     "survey_flag": "post-partnership survey",
 }
 
-# Tahap acuan untuk menemukan kolom "Link" berisi laporan (lihat aturan 2).
 REPORT_LINK_AFTER_LABEL = "2. event/program finished"
 REPORT_LINK_LABEL = "link"
 
@@ -1578,7 +1441,6 @@ def extract_report_records(grid: list[list[str]]) -> list[dict]:
                 ).upper()
                 == "TRUE",
                 "report_link_raw": report_raw or None,
-                # Indikator yang dipakai dashboard (lihat aturan 4).
                 "has_report": has_document(report_raw),
                 "survey_flag_raw": survey_flag_raw or None,
                 "survey_flag": survey_flag_raw.upper() == "TRUE",
@@ -1620,13 +1482,6 @@ def build_df_report(grid: list[list[str]] | None = None) -> pd.DataFrame:
     )
     return df.sort_values(["month", "source_row"]).reset_index(drop=True)
 
-
-# ===========================================================================
-# PSC - PARTNERSHIP SURVEY
-# ===========================================================================
-#
-# ATURAN BISNIS - hasil inspeksi struktur sheet
-# ---------------------------------------------------------------------------
 # 1. PSC adalah hasil Google Form: satu baris = satu responden, bukan satu
 #    baris = satu partner. Satu partner bisa mengisi lebih dari sekali.
 #
@@ -1645,18 +1500,14 @@ def build_df_report(grid: list[list[str]] | None = None) -> pd.DataFrame:
 # 5. Nama perusahaan di sini ditulis versi responden, bukan versi ESSM
 #    ("GenZ Outfit Official" vs "Gen Z Outfit"). Penghubungnya adalah
 #    partner_names_match() di section sebelumnya.
-# ---------------------------------------------------------------------------
 
-# Baris maksimal yang diperiksa saat mencari baris header.
 SURVEY_HEADER_SEARCH_ROWS = 6
 
 SURVEY_TIMESTAMP_LABEL = "timestamp"
 
-# Kata kunci pertanyaan. Dicari sebagai substring pada header ternormalisasi.
 SURVEY_PARTNER_KEYWORDS: tuple[str, ...] = ("institution/company", "institution", "company")
 SURVEY_RESPONDENT_KEYWORDS: tuple[str, ...] = ("what is your name", "your name")
 
-# Format timestamp Google Form di sheet ini: "6/19/2026 14:40:20".
 SURVEY_TIMESTAMP_FORMATS: tuple[str, ...] = (
     "%m/%d/%Y %H:%M:%S",
     "%d/%m/%Y %H:%M:%S",

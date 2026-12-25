@@ -485,7 +485,6 @@ class SourceFailureTests(unittest.TestCase):
         self.assertFalse(database.available)
         self.assertEqual(database.error_kind, "MRNotConfiguredError")
         self.assertIn(sheets.ENV_MARKET_RESEARCH_DB, database.error)
-        # Data historis tetap tampil.
         self.assertEqual(
             metrics.get_total_mr(result.df_mr[result.df_mr["month"] == "september"]), 3
         )

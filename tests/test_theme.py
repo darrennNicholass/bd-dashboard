@@ -113,11 +113,11 @@ class StylesheetTests(unittest.TestCase):
 
     def test_light_style_uses_a_white_and_soft_blue_palette(self):
         light = self.style_block("LIGHT_STYLE")
-        self.assertIn("#FFFFFF", light)       # kartu putih
-        self.assertIn("#152945", light)       # teks navy
-        self.assertIn("#2563B6", light)       # aksen biru terkendali
-        self.assertIn("#E8F1FD", light)       # aksen biru pucat
-        self.assertIn("#DEE8F6", light)       # garis biru-abu halus
+        self.assertIn("#FFFFFF", light)
+        self.assertIn("#152945", light)
+        self.assertIn("#2563B6", light)
+        self.assertIn("#E8F1FD", light)
+        self.assertIn("#DEE8F6", light)
         # Tidak boleh ada latar navy gelap Dark Mode yang ikut terbawa.
         for dark_token in ("#0a1629", "#081221", "#172a46"):
             self.assertNotIn(dark_token, light)

@@ -52,13 +52,6 @@ import plotly.graph_objects as go
 
 from .metrics import EXPIRY_CATEGORIES
 
-# ---------------------------------------------------------------------------
-# Palet & gaya
-# ---------------------------------------------------------------------------
-
-# Palet BIRU satu keluarga, sesuai permintaan tim BD. Dibedakan lewat
-# kegelapan (bukan warna berbeda), jadi urutannya tetap terbaca oleh
-# pengguna dengan buta warna â€” dan setiap elemen tetap diberi label teks.
 NAVY = "#3669CD"
 INDIGO_DEEP = "#556BE7"
 PRIMARY = "#528EFF"
@@ -72,20 +65,19 @@ PRIMARY_DEEP = INDIGO_DEEP
 PRIMARY_SOFT = PERIWINKLE
 PRIMARY_FILL = "rgba(82, 142, 255, 0.18)"
 
-# Biru AIESEC tetap disimpan sebagai warna merek.
 AIESEC_BLUE = "#037EF3"
 
 # Urutan palet kategori: gelap-terang bergantian supaya potongan yang
 # bersebelahan tidak pernah punya kegelapan yang mirip.
 PALETTE: tuple[str, ...] = (
-    PRIMARY,       # indigo
-    SKY,           # biru terang
-    NAVY,          # biru tua
-    PERIWINKLE,    # indigo muda
-    SKY_SOFT,      # biru langit muda
-    INDIGO_DEEP,   # indigo tua
-    PALE_BLUE,     # biru sangat muda
-    STEEL,         # biru keabu
+    PRIMARY,
+    SKY,
+    NAVY,
+    PERIWINKLE,
+    SKY_SOFT,
+    INDIGO_DEEP,
+    PALE_BLUE,
+    STEEL,
 )
 
 COLOR_FINANCIAL = PRIMARY
@@ -99,18 +91,6 @@ COLOR_GRID = "#243856"
 # tema, jadi kontrasnya tidak bergantung pada warna latar halaman.
 COLOR_ON_MUTED = "#FFFFFF"
 
-# ---------------------------------------------------------------------------
-# Tema grafik (Dark / Light)
-# ---------------------------------------------------------------------------
-#
-# Dashboard punya dua tampilan. Warna MEREK (palet biru di atas) sama di
-# kedua tema; yang berubah hanya warna teks, garis bantu, dan warna "muted",
-# supaya grafik tetap terbaca di latar putih maupun navy.
-#
-# Nilai-nilai itu dibaca saat figure dibuat (bukan saat modul diimpor), jadi
-# memanggil use_theme() sebelum membangun figure sudah cukup. Tidak ada
-# perhitungan atau data yang ikut berubah.
-
 THEME_DARK = "dark"
 THEME_LIGHT = "light"
 
@@ -123,8 +103,6 @@ CHART_THEMES: dict[str, dict[str, str]] = {
         "muted": "#324462",
     },
     THEME_LIGHT: {
-        # Latar putih: teks navy, garis bantu biru-abu sangat muda, dan
-        # "muted" tetap cukup gelap supaya label putih di atasnya terbaca.
         "template": "plotly_white",
         "text": "#152945",
         "subtext": "#5A7191",
@@ -167,30 +145,21 @@ def active_theme() -> str:
 # Kategori expiry: makin mendesak makin gelap. Label teksnya selalu ikut,
 # jadi kegelapan warna hanya penguat, bukan satu-satunya penanda.
 EXPIRY_COLORS: dict[str, str] = {
-    EXPIRY_CATEGORIES[0]: NAVY,        # expired
-    EXPIRY_CATEGORIES[1]: PRIMARY,     # berakhir bulan ini
-    EXPIRY_CATEGORIES[2]: SKY,         # 1-3 bulan lagi
-    EXPIRY_CATEGORIES[3]: SKY_SOFT,    # lebih dari 3 bulan
-    EXPIRY_CATEGORIES[4]: STEEL,       # tanpa data
+    EXPIRY_CATEGORIES[0]: NAVY,
+    EXPIRY_CATEGORIES[1]: PRIMARY,
+    EXPIRY_CATEGORIES[2]: SKY,
+    EXPIRY_CATEGORIES[3]: SKY_SOFT,
+    EXPIRY_CATEGORIES[4]: STEEL,
 }
 
-# Dua keluarga font supaya hierarki tulisan tidak monoton: Plus Jakarta Sans
-# yang geometris untuk judul dan angka, Inter untuk teks kecil.
 FONT_HEADING = "Plus Jakarta Sans, Inter, Segoe UI, system-ui, sans-serif"
 FONT_FAMILY = "Inter, Plus Jakarta Sans, Segoe UI, system-ui, sans-serif"
 BASE_FONT_SIZE = 12
 LABEL_FONT_SIZE = 11
 
-# Tinggi default kartu chart di dashboard. Cukup untuk dibaca, cukup pendek
-# untuk memuat beberapa kartu tanpa menggulir panjang.
 DEFAULT_HEIGHT = 280
 
 EMPTY_MESSAGE = "Tidak ada data untuk periode ini"
-
-
-# ---------------------------------------------------------------------------
-# Util internal
-# ---------------------------------------------------------------------------
 
 
 def _require_columns(df: pd.DataFrame, columns: tuple[str, ...], name: str) -> None:
@@ -337,12 +306,6 @@ def _month_labels(values) -> list[str]:
     """Bulan dipendekkan jadi tiga huruf supaya 12 label tetap terbaca."""
     return [str(value).title()[:3] for value in values]
 
-
-# ---------------------------------------------------------------------------
-# Market Research
-# ---------------------------------------------------------------------------
-
-
 def mr_by_pic_bar(
     df_by_pic: pd.DataFrame,
     title: str | None = "Market Research per PIC",
@@ -367,8 +330,6 @@ def mr_by_pic_bar(
             x=data["total_mr"],
             y=data["pic_aiesec"],
             orientation="h",
-            # Batang teratas diberi warna penuh, sisanya sedikit lebih muda:
-            # urutan tetap terbaca walau warnanya diabaikan.
             marker_color=[
                 PRIMARY if value == top_value else PRIMARY_SOFT
                 for value in data["total_mr"]
@@ -407,8 +368,6 @@ def mr_monthly_bar(
         go.Bar(
             x=_month_labels(df_by_month["month"]),
             y=values,
-            # Bulan tanpa MR dibuat abu: tetap terlihat sebagai bulan yang
-            # ada, tapi tidak menarik perhatian.
             marker_color=[PRIMARY if value else COLOR_MUTED for value in values],
             text=[value if value else "" for value in values],
             textposition="outside",
@@ -473,8 +432,6 @@ def mr_monthly_area(
         )
     )
 
-    # Label pada bulan puncak: satu angka penting yang langsung terbaca,
-    # tanpa perlu menempeli seluruh titik dengan teks.
     if any(values):
         peak_index = int(pd.Series(values).idxmax())
         fig.add_annotation(
@@ -549,12 +506,6 @@ def gauge_donut(
                                               f"({share:.1f}%)"})
     return styled
 
-
-# ---------------------------------------------------------------------------
-# Portofolio partner
-# ---------------------------------------------------------------------------
-
-
 def stakeholder_donut(
     df_stakeholder: pd.DataFrame,
     title: str | None = "Distribusi stakeholder",
@@ -581,8 +532,6 @@ def stakeholder_donut(
                 "colors": list(PALETTE[: len(df_stakeholder)]),
                 "line": {"color": "#FFFFFF", "width": 2},
             },
-            # Angka menempel di potongannya; nama lengkap ada di legenda
-            # dan hover, jadi warna bukan satu-satunya penanda.
             textinfo="value",
             textposition="inside",
             insidetextfont={"size": LABEL_FONT_SIZE, "color": "#FFFFFF"},
@@ -606,12 +555,6 @@ def stakeholder_donut(
     if description is None:
         description = f"{len(df_stakeholder)} kelompok stakeholder"
     return _style(fig, title, description)
-
-
-# ---------------------------------------------------------------------------
-# Sales funnel
-# ---------------------------------------------------------------------------
-
 
 def conversion_funnel_chart(
     df_funnel: pd.DataFrame,
@@ -702,12 +645,6 @@ def conversion_monthly_line(
         description = "Titik bolong = sheet belum punya angkanya"
     return _style(fig, title, description)
 
-
-# ---------------------------------------------------------------------------
-# Revenue â€” Financial dan In-Kind SELALU TERPISAH
-# ---------------------------------------------------------------------------
-
-
 def revenue_monthly_bar(
     df_by_month: pd.DataFrame,
     title: str | None,
@@ -741,7 +678,6 @@ def revenue_monthly_bar(
         )
     )
     fig.update_layout(showlegend=False, bargap=0.3)
-    # Sumbu nilai tidak ditampilkan: setiap batang sudah memuat angkanya.
     fig.update_yaxes(visible=False)
     if description is None:
         description = f"Total periode ini: {rupiah(float(amounts.sum()))}"
@@ -827,12 +763,6 @@ def revenue_by_partner_bar(
         shown = min(top_n, len(df_by_partner))
         description = f"{shown} dari {len(df_by_partner)} partner, urut terbesar"
     return _style(fig, title, description, height=max(200, 26 * len(data) + 70))
-
-
-# ---------------------------------------------------------------------------
-# Dokumen
-# ---------------------------------------------------------------------------
-
 
 def document_completeness_bar(
     df_completeness: pd.DataFrame,
@@ -932,12 +862,6 @@ def document_tracker_heatmap(
         description = f"{len(df_tracker)} partner aktif Â· v = dokumen ada"
     return _style(fig, title, description, height=max(240, 22 * len(df_tracker) + 90))
 
-
-# ---------------------------------------------------------------------------
-# Post-partnership (Partnership Survey & Partnership Report)
-# ---------------------------------------------------------------------------
-
-
 def post_partnership_bar(
     df_completeness: pd.DataFrame,
     title: str | None = "Post-partnership completion",
@@ -1001,12 +925,6 @@ def post_partnership_bar(
     if description is None:
         description = "Hanya partnership yang sudah berakhir"
     return _style(fig, title, description, height=height)
-
-
-# ---------------------------------------------------------------------------
-# Expiry
-# ---------------------------------------------------------------------------
-
 
 def expiry_summary_bar(
     df_summary: pd.DataFrame,

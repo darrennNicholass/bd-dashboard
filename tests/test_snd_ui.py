@@ -231,8 +231,6 @@ class SNDViewTests(SNDHarnessCase):
         self.save_partner("Demo Partner", "SS", deliverable="Updated in another session")
         first.run()
         self.assertFalse(first.exception)
-        # The saved version is reloaded automatically; the removed
-        # "Reload saved requirements" button is no longer needed to recover.
         self.assertFalse(first.button(key="snd_save_demo partner").disabled)
         self.assertEqual(
             first.dataframe[0].value.iloc[0]["Deliverable"], "Updated in another session"
@@ -332,7 +330,7 @@ class SNDViewTests(SNDHarnessCase):
         journal = [list(row) for row in book.config.values]
         refreshed.selectbox(key="snd_month_filter").select("October").run()
         self.assertNotIn("Demo Partner", refreshed.selectbox(key="snd_selected_partner").options)
-        self.assertEqual(refreshed.table[0].value.iloc[0]["name"], "Goodie Bag")  # Still listed.
+        self.assertEqual(refreshed.table[0].value.iloc[0]["name"], "Goodie Bag")
         refreshed.selectbox(key="snd_status_filter").select("Configured").run()
         refreshed.selectbox(key="snd_month_filter").select("All").run()
         self.assertFalse(refreshed.exception)

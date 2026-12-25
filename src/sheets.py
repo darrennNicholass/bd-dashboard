@@ -32,11 +32,6 @@ from google.oauth2.service_account import Credentials
 
 from .sheet_ids import parse_sheet_id, sheet_id_hint
 
-# ---------------------------------------------------------------------------
-# Konstanta path & konfigurasi
-# ---------------------------------------------------------------------------
-
-# parents[1] = folder root proyek (karena file ini ada di <root>/src/)
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 ENV_PATH = PROJECT_ROOT / ".env"
 CREDENTIALS_PATH = PROJECT_ROOT / "credentials.json"
@@ -53,23 +48,16 @@ ENV_MARKET_RESEARCH_DB = "MARKET_RESEARCH_DB_URL"
 # diisi, semua tab dipindai dan hanya tab yang skemanya cocok yang dipakai.
 ENV_MARKET_RESEARCH_WORKSHEET = "MARKET_RESEARCH_DB_WORKSHEET"
 
-# Tiga tab Market Research di Active ESSM.
-# Sudah DIKONFIRMASI manual oleh BD (bukan hasil tebakan), lihat Phase 1.
 ACTIVE_MR_WORKSHEETS = (
     "[ELDs] Market Research",
     "[EWAs] Market Research",
     "[SS] Market Research",
 )
 
-# Tab National Mirror, hasil inventarisasi Phase 1.
-NATIONAL_PARTNER_WORKSHEET = "National_1.1"    # partner / sales funnel / dokumen
-NATIONAL_FINANCIAL_WORKSHEET = "National_1.3"  # financial revenue
-NATIONAL_INKIND_WORKSHEET = "National_1.4"     # in-kind value
+NATIONAL_PARTNER_WORKSHEET = "National_1.1"
+NATIONAL_FINANCIAL_WORKSHEET = "National_1.3"
+NATIONAL_INKIND_WORKSHEET = "National_1.4"
 
-# Tab post-partnership. Nama tab dikonfirmasi lewat list_worksheet_names()
-# pada mirror, bukan hasil tebakan:
-#   National_1.2 -> Post-Partnership Report (kolom "Link" berisi dokumennya)
-#   PSC          -> respons Partnership Survey (satu baris = satu responden)
 NATIONAL_REPORT_WORKSHEET = "National_1.2"
 NATIONAL_SURVEY_WORKSHEET = "PSC"
 
@@ -80,11 +68,6 @@ SCOPES = [
     "https://www.googleapis.com/auth/spreadsheets.readonly",
     "https://www.googleapis.com/auth/drive.readonly",
 ]
-
-
-# ---------------------------------------------------------------------------
-# Environment
-# ---------------------------------------------------------------------------
 
 
 def load_environment() -> None:
@@ -170,12 +153,6 @@ def _require_env(name: str) -> str:
         "variable maupun Streamlit Secrets."
     )
 
-
-# ---------------------------------------------------------------------------
-# Autentikasi
-# ---------------------------------------------------------------------------
-
-
 @lru_cache(maxsize=1)
 def get_client() -> gspread.Client:
     """
@@ -188,7 +165,6 @@ def get_client() -> gspread.Client:
         st.secrets["gcp_service_account"]
     """
 
-    # Development lokal
     if credentials_exist():
         creds = Credentials.from_service_account_file(
             str(CREDENTIALS_PATH),
@@ -197,7 +173,6 @@ def get_client() -> gspread.Client:
 
         return gspread.authorize(creds)
 
-    # Streamlit Cloud
     try:
         service_account_info = dict(st.secrets["gcp_service_account"])
 
@@ -215,12 +190,6 @@ def get_client() -> gspread.Client:
             "gcp_service_account di Streamlit Secrets."
         ) from exc
 
-
-# ---------------------------------------------------------------------------
-# Koneksi spreadsheet
-# ---------------------------------------------------------------------------
-
-
 @lru_cache(maxsize=1)
 def open_active_essm() -> gspread.Spreadsheet:
     """Buka Active ESSM (sumber Market Research)."""
@@ -237,12 +206,6 @@ def open_national_mirror() -> gspread.Spreadsheet:
     """
     load_environment()
     return get_client().open_by_url(_require_env(ENV_NATIONAL_SOURCE))
-
-
-# ---------------------------------------------------------------------------
-# Helper worksheet
-# ---------------------------------------------------------------------------
-
 
 def list_worksheet_names(spreadsheet: gspread.Spreadsheet) -> list[str]:
     """Daftar nama semua tab dalam sebuah spreadsheet."""
@@ -349,24 +312,6 @@ def try_read_national_values(title: str) -> list[list[str]] | None:
         return read_national_values(title)
     except gspread.WorksheetNotFound:
         return None
-
-
-# ===========================================================================
-# MARKET RESEARCH DATABASE (sumber baru, berlaku 1 Oktober 2026)
-# ===========================================================================
-#
-# Spreadsheet ini TERPISAH dari Active ESSM dan strukturnya berbeda. Modul ini
-# hanya membuka dan membaca; pemetaan skema ada di src/mr_sources.py.
-#
-# Kegagalan dibedakan dengan sengaja supaya dashboard tidak pernah diam-diam
-# berpindah ke sumber yang salah:
-#   MRNotConfiguredError  -> MARKET_RESEARCH_DB_URL belum diisi
-#   MRConfigValueError    -> nilainya ada tapi bukan ID/URL spreadsheet
-#   MRAccessDeniedError   -> service account belum diberi akses (403/404)
-#   MRWorksheetError      -> nama tab tidak ada (daftar tab disebutkan)
-#   MRAPIError            -> kuota, jaringan, atau API Sheets dimatikan
-# Spreadsheet KOSONG bukan error: itu dilaporkan sebagai nol baris.
-
 
 class MRSourceError(RuntimeError):
     """Kesalahan sumber Market Research yang aman ditampilkan ke pengguna.
@@ -563,7 +508,6 @@ def market_research_db_access_report() -> dict[str, object]:
         spreadsheet = open_market_research_db()
         report["spreadsheet_title"] = spreadsheet.title
         report["worksheets"] = [worksheet.title for worksheet in spreadsheet.worksheets()]
-        # Memastikan nama tab yang dikonfigurasi benar-benar ada.
         market_research_db_worksheets()
     except MRSourceError as exc:
         report["error_kind"] = type(exc).__name__

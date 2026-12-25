@@ -53,14 +53,8 @@ from . import preparation
 from .metrics import SCOPE_ALL
 from .preparation import TERM_MONTH_ORDER
 
-# ---------------------------------------------------------------------------
-# Konstanta
-# ---------------------------------------------------------------------------
-
-# Semua bulan masa jabatan, berurutan.
 TERM_MONTHS: tuple[str, ...] = tuple(TERM_MONTH_ORDER)
 
-# Bulan pertama masa jabatan. Dipakai menentukan tahun tiap bulan.
 TERM_FIRST_MONTH = TERM_MONTHS[0]
 
 # Kuartal versi National ESSM, dikonfirmasi dari kolom `quarter` di
@@ -76,15 +70,9 @@ MONTH_TO_QUARTER: dict[str, str] = {
     for month in months
 }
 
-# Nilai yang berarti "jangan disaring".
 SELECT_ALL = SCOPE_ALL
 
 LABEL_ALL = "Seluruh periode"
-
-
-# ---------------------------------------------------------------------------
-# Normalisasi pilihan bulan
-# ---------------------------------------------------------------------------
 
 
 def normalize_months(selection: str | tuple | list | None = None) -> tuple[str, ...]:
@@ -127,7 +115,6 @@ def normalize_months(selection: str | tuple | list | None = None) -> tuple[str, 
     if not requested:
         return TERM_MONTHS
 
-    # Urutkan menurut masa jabatan dan buang pengulangan.
     unique = set(requested)
     return tuple(month for month in TERM_MONTHS if month in unique)
 
@@ -162,12 +149,6 @@ def period_label(selection: str | tuple | list | None = None) -> str:
     if indexes == list(range(indexes[0], indexes[-1] + 1)):
         return f"{months[0].title()}-{months[-1].title()}"
     return ", ".join(month.title() for month in months)
-
-
-# ---------------------------------------------------------------------------
-# Bulan -> Period (dengan tahun masa jabatan)
-# ---------------------------------------------------------------------------
-
 
 def term_start_year(today: pd.Timestamp | None = None) -> int:
     """Tahun dimulainya masa jabatan yang sedang berjalan.
@@ -213,12 +194,6 @@ def period_reference_date(
     last_period = month_to_period(months[-1], today=today)
     candidate = preparation.period_to_month_end(last_period)
     return min(candidate, today)
-
-
-# ---------------------------------------------------------------------------
-# Penyaringan dataframe
-# ---------------------------------------------------------------------------
-
 
 def available_months(
     df: pd.DataFrame, column: str = "month", value_column: str | None = None
@@ -283,12 +258,6 @@ def resolve_conversion_scope(
     if len(months) == 1:
         return months[0]
     return None
-
-
-# ---------------------------------------------------------------------------
-# Bundel hasil filter
-# ---------------------------------------------------------------------------
-
 
 @dataclass
 class PeriodFrames:
